@@ -32,6 +32,18 @@ def record_current_answer(answer, current_question_id, session):
     '''
     Validates and stores the answer for the current question to django session.
     '''
+    answers = session.get("answers", {})
+
+    
+    options = PYTHON_QUESTION_LIST[current_question_id]["options"]
+    if answer not in options:
+        return False, f"Invalid answer. Please choose one of: {options}"
+
+    
+    answers[current_question_id] = answer
+    session["answers"] = answers
+    return True, ""
+
     return True, ""
 
 
@@ -39,8 +51,12 @@ def get_next_question(current_question_id):
     '''
     Fetches the next question from the PYTHON_QUESTION_LIST based on the current_question_id.
     '''
-
-    return "dummy question", -1
+    next_question_id = current_question_id + 1
+    if next_question_id < len(PYTHON_QUESTION_LIST):
+        next_question = PYTHON_QUESTION_LIST[next_question_id]["question_text"]
+        return next_question, next_question_id
+    else:
+        return None, None
 
 
 def generate_final_response(session):
@@ -48,5 +64,13 @@ def generate_final_response(session):
     Creates a final result message including a score based on the answers
     by the user for questions in the PYTHON_QUESTION_LIST.
     '''
+    answers = session.get("answers", {})
+    score = 0
 
-    return "dummy result"
+    for q_id, user_answer in answers.items():
+        correct_answer = PYTHON_QUESTION_LIST[q_id]["answer"]
+        if user_answer == correct_answer:
+            score += 1
+
+    total_questions = len(PYTHON_QUESTION_LIST)
+    return f"Quiz completed! Your score: {score}/{total_questions}."
